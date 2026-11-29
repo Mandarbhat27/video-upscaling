@@ -27,7 +27,7 @@ class VideoJobProcessor:
 
     def process_file(self, input_path, output_path, scale_factor='1080p', method="BICUBIC",
                      policy="OPENMP_STATIC", num_threads=8, adaptive=False, target_fps=30.0,
-                     enhancement=3.5, progress_callback=None):
+                     enhancement=5.0, progress_callback=None):
         self.is_processing = True
         self.preview_frames = []
         self.preview_raw_frames = []

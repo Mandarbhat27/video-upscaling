@@ -169,22 +169,45 @@ class NativeUpscaler:
             dst_img = cv2.resize(pre_input, (dst_w, dst_h), interpolation=interp)
             total_latency = (time.perf_counter() - t0) * 1000.0
 
-        # Stage 2: Online Enhancer Grade Luminance Micro-Contrast & CAS Sharpening
-        # Applies micro-detail reconstruction in the Luminance channel (preserves colors, crystal clear textures)
+        # Stage 2: Deep Multi-Scale High-Frequency & Micro-Contrast Enhancement (Remini / Topaz Grade)
+        # Applies multi-octave texture extraction, luminance CLAHE, and Laplacian edge contour synthesis
         if strength > 0.0 and channels == 3:
             try:
                 ycrcb = cv2.cvtColor(dst_img, cv2.COLOR_BGR2YCrCb)
                 y, cr, cb = cv2.split(ycrcb)
-                clip = min(2.5, 1.2 + 0.25 * (strength / 3.5))
+
+                # 1. Micro-contrast detail recovery on luminance
+                clip = min(4.0, 1.4 + 0.35 * strength)
                 clahe = cv2.createCLAHE(clipLimit=clip, tileGridSize=(8, 8))
                 y_clahe = clahe.apply(y)
 
-                # Contrast-adaptive fine edge sharpening
-                blur_y = cv2.GaussianBlur(y_clahe, (0, 0), sigmaX=1.2)
-                sharp_gain = min(0.55, 0.28 * (strength / 3.5))
-                y_sharp = cv2.addWeighted(y_clahe, 1.0 + sharp_gain, blur_y, -sharp_gain, 0)
+                # 2. Multi-Scale High-Frequency synthesis:
+                # Scale 1: Fine micro-textures & text strokes (sigma=0.8)
+                fine_blur = cv2.GaussianBlur(y_clahe, (0, 0), sigmaX=0.8)
+                fine_detail = cv2.subtract(y_clahe, fine_blur)
 
-                dst_img = cv2.cvtColor(cv2.merge([y_sharp, cr, cb]), cv2.COLOR_YCrCb2BGR)
+                # Scale 2: Medium structural contours & facial boundaries (sigma=1.8)
+                med_blur = cv2.GaussianBlur(y_clahe, (0, 0), sigmaX=1.8)
+                med_detail = cv2.subtract(y_clahe, med_blur)
+
+                # High-power detail synthesis
+                y_sharp = cv2.addWeighted(y_clahe, 1.0, fine_detail, 0.45 * strength, 0)
+                y_sharp = cv2.addWeighted(y_sharp, 1.0, med_detail, 0.22 * strength, 0)
+
+                # Laplacian edge contour boost
+                lap = cv2.Laplacian(y_sharp, cv2.CV_16S, ksize=3)
+                lap_abs = cv2.convertScaleAbs(lap)
+                y_final = cv2.addWeighted(y_sharp, 1.0, lap_abs, 0.08 * strength, 0)
+
+                dst_img = cv2.cvtColor(cv2.merge([y_final, cr, cb]), cv2.COLOR_YCrCb2BGR)
+
+                # 3. Color Vibrancy & Clarity pop (Remini / Topaz style)
+                if strength >= 2.0:
+                    hsv = cv2.cvtColor(dst_img, cv2.COLOR_BGR2HSV)
+                    h_ch, s_ch, v_ch = cv2.split(hsv)
+                    s_gain = min(1.20, 1.0 + 0.025 * strength)
+                    s_ch = cv2.multiply(s_ch, s_gain)
+                    dst_img = cv2.cvtColor(cv2.merge([h_ch, s_ch, v_ch]), cv2.COLOR_HSV2BGR)
             except Exception:
                 pass
 

@@ -7,7 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="/static/css/style.css?v=18.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=19.0">
 </head>
 <body>
 <div class="vb-app">
@@ -158,9 +158,10 @@
                         <div class="col-auto">
                             <label class="small text-warning d-block"><i class="bi bi-magic me-1"></i>Detail Boost</label>
                             <select id="ctrl-enhancement" class="form-select form-select-sm bg-white text-dark border-warning fw-semibold" onchange="updateControls()">
-                                <option value="3.5" selected>💎 Crystal Clear AI Enhancer (Remini/Topaz Style)</option>
-                                <option value="4.5">⚡ Cinematic Maximum Detail (+4.5x)</option>
-                                <option value="2.0">✨ Balanced Super-Res (+2.0x)</option>
+                                <option value="6.0" selected>⚡ Ultra-HD Topaz AI Maximum (+6.0x Detail / Razor Sharp)</option>
+                                <option value="5.0">🔥 Cinematic Remini AI (+5.0x Extreme Clarity)</option>
+                                <option value="3.5">💎 Balanced Super-Resolution (+3.5x)</option>
+                                <option value="2.0">🌿 Natural Detail (+2.0x)</option>
                                 <option value="0.0">⚪ Off (Standard Interpolation)</option>
                             </select>
                         </div>
@@ -703,11 +704,11 @@
                                 <div class="mb-3">
                                     <label class="small text-warning fw-bold"><i class="bi bi-magic me-1"></i> Multi-Scale CAS Super-Resolution</label>
                                     <select id="vid-enhancement" class="form-select form-select-sm bg-white text-dark border-warning fw-semibold">
-                                        <option value="3.5" selected>💎 Crystal Clear AI Enhancer (Remini/Topaz Style - Recommended)</option>
-                                        <option value="4.5">⚡ Cinematic Maximum Detail (4.5x Boost - Extreme Sharpness)</option>
-                                        <option value="2.5">✨ Balanced Super-Resolution (2.5x Boost)</option>
-                                        <option value="1.5">🌿 Natural Detail (1.5x Boost)</option>
-                                        <option value="0.0">⚪ Off (Pure Interpolation)</option>
+                                        <option value="6.0" selected>⚡ Ultra-HD Topaz AI Maximum (+6.0x Detail / Razor Sharp)</option>
+                                <option value="5.0">🔥 Cinematic Remini AI (+5.0x Extreme Clarity)</option>
+                                <option value="3.5">💎 Balanced Super-Resolution (+3.5x)</option>
+                                <option value="2.0">🌿 Natural Detail (+2.0x)</option>
+                                <option value="0.0">⚪ Off (Standard Interpolation)</option>
                                     </select>
                                 </div>
                                 <div class="form-check form-switch mb-3">
@@ -892,12 +893,12 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="small text-warning fw-bold"><i class="bi bi-magic me-1"></i> Multi-Scale CAS Super-Resolution</label>
-                                    <select id="photo-enhancement" class="form-select form-select-sm bg-white text-dark border-warning">
-                                        <option value="3.5" selected>🔥 Extreme Super-Resolution (3.5x Boost - Ultra-HD Clarity / Recommended)</option>
-                                        <option value="4.5">⚡ Maximum Cinematic Clarity (4.5x Boost - Extreme Sharpness)</option>
-                                        <option value="2.5">✨ Balanced Super-Resolution (2.5x Boost)</option>
-                                        <option value="1.5">🌿 Natural Detail (1.5x Boost)</option>
-                                        <option value="0.0">⚪ Pure Bicubic Baseline (No Super-Res)</option>
+                                    <select id="photo-enhancement" class="form-select form-select-sm bg-white text-dark border-warning fw-semibold">
+                                        <option value="6.0" selected>⚡ Ultra-HD Topaz AI Maximum (+6.0x Detail / Razor Sharp)</option>
+                                <option value="5.0">🔥 Cinematic Remini AI (+5.0x Extreme Clarity)</option>
+                                <option value="3.5">💎 Balanced Super-Resolution (+3.5x)</option>
+                                <option value="2.0">🌿 Natural Detail (+2.0x)</option>
+                                <option value="0.0">⚪ Off (Standard Interpolation)</option>
                                     </select>
                                 </div>
                                 <button type="submit" class="btn btn-primary btn-sm w-100" id="photo-submit-btn">
@@ -1081,7 +1082,7 @@
 </div> <!-- End vb-app -->
 
     <!-- Cache-busted JavaScript bundles -->
-    <script src="/static/js/app.js?v=18.0"></script>
+    <script src="/static/js/app.js?v=19.0"></script>
     <script src="/static/js/charts.js?v=12.0"></script>
 </body>
 </html>
