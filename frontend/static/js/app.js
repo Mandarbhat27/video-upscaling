@@ -25,12 +25,19 @@ function switchMode(mode) {
     const videoSec = document.getElementById('video-section');
     const photoSec = document.getElementById('photo-section');
 
+    const navWebcam = document.getElementById('nav-webcam');
+    const navCctv = document.getElementById('nav-cctv');
+    const navVideo = document.getElementById('nav-video');
+    const navPhoto = document.getElementById('nav-photo');
+    const breadcrumb = document.getElementById('current-workspace-breadcrumb');
+
     const webcamBtn = document.getElementById('mode-webcam-btn');
     const cctvBtn = document.getElementById('mode-cctv-btn');
     const videoBtn = document.getElementById('mode-video-btn');
     const photoBtn = document.getElementById('mode-photo-btn');
 
     [webcamSec, cctvSec, videoSec, photoSec].forEach(sec => { if (sec) sec.style.display = 'none'; });
+    [navWebcam, navCctv, navVideo, navPhoto].forEach(nav => { if (nav) nav.classList.remove('active'); });
     [webcamBtn, cctvBtn, videoBtn, photoBtn].forEach(btn => {
         if (btn) {
             btn.classList.remove('btn-primary', 'btn-warning', 'btn-info', 'btn-success', 'active');
@@ -40,19 +47,26 @@ function switchMode(mode) {
 
     if (mode === 'webcam') {
         if (webcamSec) webcamSec.style.display = 'block';
+        if (navWebcam) navWebcam.classList.add('active');
+        if (breadcrumb) breadcrumb.innerText = 'Live Webcam Enhancement';
         if (webcamBtn) { webcamBtn.classList.add('btn-primary', 'active'); webcamBtn.classList.remove('btn-outline-secondary'); }
     } else if (mode === 'cctv') {
         if (cctvSec) cctvSec.style.display = 'block';
+        if (navCctv) navCctv.classList.add('active');
+        if (breadcrumb) breadcrumb.innerText = 'Live CCTV & IP Camera Enhancement';
         if (cctvBtn) { cctvBtn.classList.add('btn-warning', 'text-dark', 'active'); cctvBtn.classList.remove('btn-outline-secondary'); }
     } else if (mode === 'video') {
         if (videoSec) videoSec.style.display = 'block';
+        if (navVideo) navVideo.classList.add('active');
+        if (breadcrumb) breadcrumb.innerText = 'Uploaded Video Enhancement';
         if (videoBtn) { videoBtn.classList.add('btn-info', 'text-dark', 'active'); videoBtn.classList.remove('btn-outline-secondary'); }
     } else if (mode === 'photo') {
         if (photoSec) photoSec.style.display = 'block';
+        if (navPhoto) navPhoto.classList.add('active');
+        if (breadcrumb) breadcrumb.innerText = 'Photo & Snapshot Enhancement';
         if (photoBtn) { photoBtn.classList.add('btn-success', 'text-light', 'active'); photoBtn.classList.remove('btn-outline-secondary'); }
     }
 }
-
 function updateCCTVUrlFromCredentials() {
     const ip = (document.getElementById('cctv-ip') ? document.getElementById('cctv-ip').value : '').trim();
     const port = (document.getElementById('cctv-port') ? document.getElementById('cctv-port').value : '554').trim();
@@ -557,6 +571,20 @@ function pollMetrics() {
             document.getElementById('stat-method').innerText = data.current_method;
             document.getElementById('stat-threads').innerText = data.num_threads + ' Threads';
             document.getElementById('stat-dropped').innerText = data.discarded_frames;
+
+            // VisionBoost Workstation Bottom Status Bar Telemetry
+            if (document.getElementById('sb-fps')) {
+                document.getElementById('sb-fps').innerText = (data.current_fps ? data.current_fps.toFixed(1) : (data.achieved_fps ? Number(data.achieved_fps).toFixed(1) : '--')) + ' FPS';
+            }
+            if (document.getElementById('sb-latency')) {
+                document.getElementById('sb-latency').innerText = (data.interpolation_latency_ms || '--') + ' ms';
+            }
+            if (document.getElementById('sb-resolution')) {
+                document.getElementById('sb-resolution').innerText = data.upscaled_res || '1080p Full HD';
+            }
+            if (document.getElementById('sb-threads')) {
+                document.getElementById('sb-threads').innerText = (data.num_threads || 8) + ' OpenMP';
+            }
             document.getElementById('stat-switches').innerText = data.algorithm_switches + ' switches';
 
             if (data.stream_source_label) {

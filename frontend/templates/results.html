@@ -9,26 +9,35 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="bg-light text-dark">
-
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm px-4 py-2 sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
-                <i class="bi bi-cpu-fill text-primary fs-3"></i>
-                <span>VISIONBOOST</span>
-                <span class="badge bg-primary text-uppercase ms-1">Real-Time Visual Enhancement Engine</span>
-                
+<body>
+<div class="vb-app">
+    <!-- VisionBoost Workstation Top Header (from abhimr8431/VisionBoost) -->
+    <header class="vb-header">
+        <div class="vb-header-left">
+            <a href="/" class="vb-brand" title="VisionBoost Workstation">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="7" fill="#17171c" stroke="#2e2e3c" />
+                    <circle cx="16" cy="16" r="10" fill="none" stroke="#0096d6" stroke-width="2.5" />
+                    <circle cx="16" cy="16" r="4.5" fill="#00b0f0" />
+                </svg>
+                <span class="vb-brand-name">VisionBoost Workstation</span>
             </a>
-            <div class="d-flex gap-3 align-items-center">
-                <a href="/" class="btn btn-outline-primary btn-sm"><i class="bi bi-speedometer2 me-1"></i> Live Dashboard</a>
-                <a href="/results" class="btn btn-primary btn-sm active"><i class="bi bi-graph-up me-1"></i> Benchmark & Literature Review</a>
-                <span class="badge bg-success p-2"><i class="bi bi-check-circle-fill me-1"></i> Engine Active</span>
-            </div>
+            <span class="vb-breadcrumb-sep">/</span>
+            <span class="vb-breadcrumb">Academic Benchmark & Empirical Performance Matrix</span>
         </div>
-    </nav>
+        <div class="vb-header-right">
+            <div class="vb-backend-pill">
+                <span class="vb-status-dot gpu"></span>
+                <span>C++ OpenMP 5.2 (AVX2 Native)</span>
+            </div>
+            <a href="/" class="btn btn-outline-primary btn-sm text-decoration-none">
+                <i class="bi bi-speedometer2 me-1"></i> Live Workstation
+            </a>
+            <span class="badge bg-success p-2"><i class="bi bi-check-circle-fill me-1"></i> Matrix Ready</span>
+        </div>
+    </header>
 
-    <div class="container-fluid px-4 py-3">
+    <main class="vb-main">
         <!-- Academic Header -->
         <div class="d-flex justify-content-between align-items-start mb-4 pb-2 border-bottom border-secondary-subtle">
             <div>
@@ -307,7 +316,8 @@
                 High-Throughput Multi-Core Image & Video Super-Resolution Architecture
             </p>
         </footer>
-    </div>
+    </main>
+</div> <!-- End vb-app -->
 
     <script src="/static/js/results.js"></script>
 </body>

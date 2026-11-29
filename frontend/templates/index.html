@@ -7,53 +7,85 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="/static/css/style.css?v=15.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=18.0">
 </head>
-<body class="bg-light text-dark">
-
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm px-4 py-2">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
-                <i class="bi bi-cpu-fill text-primary fs-3"></i>
-                <span>VISIONBOOST</span>
-                <span class="badge bg-primary text-uppercase ms-1">Real-Time Visual Enhancement Engine</span>
-                
+<body>
+<div class="vb-app">
+    <!-- VisionBoost Workstation Top Header (from abhimr8431/VisionBoost) -->
+    <header class="vb-header">
+        <div class="vb-header-left">
+            <a href="/" class="vb-brand" title="VisionBoost Workstation">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="7" fill="#17171c" stroke="#2e2e3c" />
+                    <circle cx="16" cy="16" r="10" fill="none" stroke="#0096d6" stroke-width="2.5" />
+                    <circle cx="16" cy="16" r="4.5" fill="#00b0f0" />
+                </svg>
+                <span class="vb-brand-name">VisionBoost Workstation</span>
             </a>
-            <div class="d-flex gap-3 align-items-center">
-                <a href="/" class="btn btn-outline-primary btn-sm active"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a>
-                <a href="/results" class="btn btn-outline-info btn-sm"><i class="bi bi-graph-up me-1"></i> Academic Benchmark Matrix</a>
-                <span id="system-status-pill" class="badge bg-success p-2"><i class="bi bi-check-circle-fill me-1"></i> Engine Active</span>
-            </div>
+            <span class="vb-breadcrumb-sep">/</span>
+            <span class="vb-breadcrumb" id="current-workspace-breadcrumb">Live Webcam Enhancement</span>
         </div>
-    </nav>
-
-    <div class="container-fluid px-4 py-3">
-        <!-- Mode Toggle & Global Banner -->
-        <div class="row mb-3 align-items-center">
-            <div class="col-md-6">
-                <h5 class="fw-bold mb-1 text-primary"><i class="bi bi-cpu-fill me-1"></i> VISIONBOOST: Multi-Core Visual Enhancement Engine</h5>
-                <p class="text-secondary small mb-0">Real-Time Adaptive Super-Resolution & Visual Restoration</p>
+        <div class="vb-header-right">
+            <div class="vb-backend-pill">
+                <span class="vb-status-dot gpu"></span>
+                <span id="backend-label">C++ OpenMP 5.2 (Native AVX2)</span>
             </div>
-            <div class="col-md-6 d-flex justify-content-end gap-2">
-                <div class="btn-group shadow" role="group">
-                    <button type="button" class="btn btn-primary active px-3" id="mode-webcam-btn" onclick="switchMode('webcam')">
-                        <i class="bi bi-webcam-fill me-1"></i> Live Webcam
-                    </button>
-                    <button type="button" class="btn btn-outline-warning text-light px-3" id="mode-cctv-btn" onclick="switchMode('cctv')">
-                        <i class="bi bi-camera-video-fill me-1"></i> Live CCTV / IP Stream
-                    </button>
-                    <button type="button" class="btn btn-outline-info text-light px-3" id="mode-video-btn" onclick="switchMode('video')">
-                        <i class="bi bi-file-earmark-play-fill me-1"></i> Upload Video
-                    </button>
-                    <button type="button" class="btn btn-outline-success text-light px-3" id="mode-photo-btn" onclick="switchMode('photo')">
-                        <i class="bi bi-image-fill me-1"></i> Enhance Photo
-                    </button>
-                </div></div>
-            </div>
+            <a href="/results" class="btn btn-outline-primary btn-sm text-decoration-none">
+                <i class="bi bi-graph-up me-1"></i> Benchmarks
+            </a>
+            <span id="system-status-pill" class="badge bg-success p-2"><i class="bi bi-check-circle-fill me-1"></i> Engine Active</span>
         </div>
+    </header>
 
-        <!-- WEBCAM / LIVE CCTV MODE CONTAINER -->
+    <div class="vb-body">
+        <!-- Interactive Desktop-Style Left Taskbar Sidebar (from abhimr8431/VisionBoost) -->
+        <aside class="vb-sidebar">
+            <div class="vb-sidebar-section">Workspaces</div>
+            <ul class="vb-nav-list" role="menubar">
+                <li class="vb-nav-item active" id="nav-webcam" onclick="switchMode('webcam')">
+                    <span class="vb-nav-indicator"></span>
+                    <span class="vb-nav-icon"><i class="bi bi-camera-video-fill"></i></span>
+                    <span class="vb-nav-label">Live Webcam</span>
+                </li>
+                <li class="vb-nav-item" id="nav-cctv" onclick="switchMode('cctv')">
+                    <span class="vb-nav-indicator"></span>
+                    <span class="vb-nav-icon"><i class="bi bi-shield-lock-fill"></i></span>
+                    <span class="vb-nav-label">Live CCTV / IP Stream</span>
+                </li>
+                <li class="vb-nav-item" id="nav-video" onclick="switchMode('video')">
+                    <span class="vb-nav-indicator"></span>
+                    <span class="vb-nav-icon"><i class="bi bi-film"></i></span>
+                    <span class="vb-nav-label">Uploaded Video</span>
+                </li>
+                <li class="vb-nav-item" id="nav-photo" onclick="switchMode('photo')">
+                    <span class="vb-nav-indicator"></span>
+                    <span class="vb-nav-icon"><i class="bi bi-image"></i></span>
+                    <span class="vb-nav-label">Photo / Snapshot</span>
+                </li>
+                <li class="vb-nav-item" id="nav-results" onclick="window.location.href='/results'">
+                    <span class="vb-nav-indicator"></span>
+                    <span class="vb-nav-icon"><i class="bi bi-activity"></i></span>
+                    <span class="vb-nav-label">Academic Matrix</span>
+                </li>
+            </ul>
+
+            <div class="vb-sidebar-footer">
+                <span class="vb-sidebar-ver">VisionBoost 2.0</span>
+                <div class="small text-muted">C++ OpenMP Multi-Core</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Viewport Area -->
+        <main class="vb-main">
+            <!-- Hidden original buttons for compatibility with app.js triggers -->
+            <div style="display: none;">
+                <button id="mode-webcam-btn"></button>
+                <button id="mode-cctv-btn"></button>
+                <button id="mode-video-btn"></button>
+                <button id="mode-photo-btn"></button>
+            </div>
+
+            <!-- WEBCAM / LIVE CCTV MODE CONTAINER -->
         <div id="webcam-section">
             <!-- Clean Live Webcam Action Strip -->
             <div class="card bg-white border-secondary-subtle mb-3 shadow-sm">
@@ -1011,11 +1043,45 @@
             </div>
         </div> <!-- End Photo Section -->
 
+        </main>
+    </div> <!-- End vb-body -->
 
-    </div>
+    <!-- VisionBoost Status Bar (from abhimr8431/VisionBoost) -->
+    <footer class="vb-statusbar">
+        <div class="vb-statusbar-left">
+            <div class="vb-statusbar-item">
+                <span class="vb-status-dot gpu"></span>
+                <span class="vb-statusbar-label">Engine:</span>
+                <span class="vb-statusbar-value">Native C++ OpenMP 5.2 (AVX2/FMA)</span>
+            </div>
+            <div class="vb-statusbar-item">
+                <span class="vb-statusbar-label">Resolution:</span>
+                <span class="vb-statusbar-value text-info" id="sb-resolution">1080p Full HD</span>
+            </div>
+        </div>
+        <div class="vb-statusbar-right">
+            <div class="vb-statusbar-item">
+                <span class="vb-statusbar-label">Throughput:</span>
+                <span class="vb-statusbar-value text-success" id="sb-fps">-- FPS</span>
+            </div>
+            <div class="vb-statusbar-item">
+                <span class="vb-statusbar-label">Latency:</span>
+                <span class="vb-statusbar-value text-primary" id="sb-latency">-- ms</span>
+            </div>
+            <div class="vb-statusbar-item">
+                <span class="vb-statusbar-label">Threads:</span>
+                <span class="vb-statusbar-value text-warning" id="sb-threads">8 OpenMP</span>
+            </div>
+            <div class="vb-statusbar-item">
+                <span class="vb-statusbar-label">Clarity:</span>
+                <span class="vb-statusbar-value text-info">💎 Crystal Clear AI</span>
+            </div>
+        </div>
+    </footer>
+</div> <!-- End vb-app -->
 
     <!-- Cache-busted JavaScript bundles -->
-    <script src="/static/js/app.js?v=17.0"></script>
+    <script src="/static/js/app.js?v=18.0"></script>
     <script src="/static/js/charts.js?v=12.0"></script>
 </body>
 </html>
