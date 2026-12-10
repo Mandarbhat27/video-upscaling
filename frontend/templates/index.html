@@ -158,10 +158,10 @@
                         <div class="col-auto">
                             <label class="small text-warning d-block"><i class="bi bi-magic me-1"></i>Detail Boost</label>
                             <select id="ctrl-enhancement" class="form-select form-select-sm bg-white text-dark border-warning fw-semibold" onchange="updateControls()">
-                                <option value="10.0" selected>🚀 EXTREME HYPER-ENHANCEMENT (+10.0x Maximum AI Sharpness)</option>
+                                <option value="10.0">🚀 EXTREME HYPER-ENHANCEMENT (+10.0x Maximum AI Sharpness)</option>
                                 <option value="8.0">🔥 Ultra-HD Topaz AI Maximum (+8.0x Razor Sharp)</option>
                                 <option value="6.0">⚡ Cinematic Remini AI (+6.0x Extreme Detail)</option>
-                                <option value="4.0">💎 Balanced Super-Resolution (+4.0x)</option>
+                                <option value="4.0" selected>💎 Balanced Super-Resolution (+4.0x)</option>
                                 <option value="2.0">🌿 Natural Detail (+2.0x)</option>
                                 <option value="0.0">⚪ Off (Standard Interpolation)</option>
                             </select>
@@ -246,54 +246,6 @@
                 </div>
             </div>
 
-            <!-- Live Telemetry Stats Ribbon -->
-            <div class="row g-2 mb-3">
-                <div class="col-md-2 col-sm-4">
-                    <div class="card bg-white border-secondary-subtle p-2 text-center h-100">
-                        <span class="text-secondary small">Processing FPS</span>
-                        <h3 class="fw-bold text-success mb-0" id="stat-fps">--</h3>
-                        <span class="text-muted small" id="stat-target-fps">Target: 30 FPS</span>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-4">
-                    <div class="card bg-white border-secondary-subtle p-2 text-center h-100">
-                        <span class="text-secondary small">Interp. Latency</span>
-                        <h3 class="fw-bold text-primary mb-0" id="stat-interp-latency">-- ms</h3>
-                        <span class="text-muted small" id="stat-budget">Budget: 33.3 ms</span>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-4">
-                    <div class="card bg-white border-secondary-subtle p-2 text-center h-100">
-                        <span class="text-secondary small">End-to-End Latency</span>
-                        <h3 class="fw-bold text-info mb-0" id="stat-e2e-latency">-- ms</h3>
-                        <span class="text-muted small">Capture -> Display</span>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-4">
-                    <div class="card bg-white border-secondary-subtle p-2 text-center h-100">
-                        <span class="text-secondary small">Active Method</span>
-                        <h3 class="fw-bold text-warning mb-0" id="stat-method">BICUBIC</h3>
-                        <span class="badge bg-secondary" id="stat-threads">4 Threads</span>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-4">
-                    <div class="card bg-white border-secondary-subtle p-2 text-center h-100">
-                        <span class="text-secondary small">Adaptive Status</span>
-                        <div class="mt-1">
-                            <span class="badge bg-success fs-6" id="stat-adaptive-badge">Stable</span>
-                        </div>
-                        <span class="text-muted small" id="stat-switches">0 switches</span>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-4">
-                    <div class="card bg-white border-secondary-subtle p-2 text-center h-100">
-                        <span class="text-secondary small">Dropped Frames</span>
-                        <h3 class="fw-bold text-danger mb-0" id="stat-dropped">0</h3>
-                        <span class="text-muted small">Stale queue drops</span>
-                    </div>
-                </div>
-            </div>
-
             <!-- Visual Enhancement & Quality Analytics Bar -->
             <div class="card bg-white border-secondary-subtle p-2 mb-3">
                 <div class="row align-items-center g-2">
@@ -311,29 +263,6 @@
                     </div>
                     <div class="col-lg-5 text-lg-end text-muted small">
                         <i class="bi bi-cursor-fill me-1"></i> Hover mouse over video to inspect sub-pixel details in real time.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Mathematical Enhancement Quality Strip -->
-            <div class="card bg-white border-secondary-subtle p-2 mb-3">
-                <div class="row text-center g-2 small">
-                    <div class="col-md-3 border-end border-secondary-subtle">
-                        <span class="text-secondary d-block">Input Pixel Grid</span>
-                        <strong class="text-light" id="stat-raw-px">640x360 (230,400 px)</strong>
-                    </div>
-                    <div class="col-md-3 border-end border-secondary-subtle">
-                        <span class="text-secondary d-block">Output Synthesized Grid</span>
-                        <strong class="text-info" id="stat-up-px">1280x720 (921,600 px)</strong>
-                        <span class="badge bg-success ms-1" id="stat-px-gain">+300% Data</span>
-                    </div>
-                    <div class="col-md-3 border-end border-secondary-subtle">
-                        <span class="text-secondary d-block">AI Video Restoration & Clarity</span>
-                        <strong class="text-warning" id="stat-edge-gain">Calculating...</strong>
-                    </div>
-                    <div class="col-md-3">
-                        <span class="text-secondary d-block">Interpolation Mathematical Quality</span>
-                        <strong class="text-success" id="stat-quality-tier">BICUBIC (Continuous Catmull-Rom)</strong>
                     </div>
                 </div>
             </div>

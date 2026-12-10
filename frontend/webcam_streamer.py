@@ -1,4 +1,5 @@
 import os
+import queue
 import threading
 import time
 import math
@@ -33,8 +34,7 @@ class WebcamStreamer:
         self.chunk_size = 16
         self.target_fps = 120.0
         self.workload_multiplier = 1
-        self.enhancement_strength = 10.0
-        self.num_threads = 8  # OpenMP edge sharpening strength
+        self.enhancement_strength = 4.0
         self.show_heatmap = False
 
         # Lighting & Sensor Adjustments (Section 1.4 Objectives)
@@ -58,6 +58,8 @@ class WebcamStreamer:
         self.writer_lock = threading.Lock()
         self.recorded_frames_count = 0
         self.has_recorded_video = False
+        self.record_queue = queue.Queue(maxsize=4)
+        self.record_thread = None
 
         # Synchronisation
         self.capture_lock = threading.Lock()
@@ -105,17 +107,11 @@ class WebcamStreamer:
                 self.video_writer = None
             self.recorded_frames_count = 0
             self.has_recorded_video = False
-
-        # Reset recording state
-        with self.writer_lock:
-            if self.video_writer:
-                try:
-                    self.video_writer.release()
-                except Exception:
-                    pass
-                self.video_writer = None
-            self.recorded_frames_count = 0
-            self.has_recorded_video = False
+        while not self.record_queue.empty():
+            try:
+                self.record_queue.get_nowait()
+            except queue.Empty:
+                break
 
         if mode in ['cctv', 'cctv_url']:
             raw_url = (self.stream_url or '').strip()
@@ -183,6 +179,7 @@ class WebcamStreamer:
                 self.cap = cv2.VideoCapture(camera_id)
 
             if self.cap and self.cap.isOpened():
+                self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
                 if width > 0 and height > 0:
                     self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
                     self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
@@ -200,30 +197,36 @@ class WebcamStreamer:
                 self.use_synthetic = True
 
         # Pre-generate initial frames
-        init_frame = self._generate_synthetic_frame()
+        init_frame = self._generate_synthetic_frame() if self.use_synthetic else test_frame
         init_up, _ = self.upscaler.upscale(
             init_frame, scale_factor=self.scale_factor, method=self.manual_method,
-            enhancement=self.enhancement_strength
+            enhancement=self.enhancement_strength, fast_live=True
         )
-        _, init_raw_jpg = cv2.imencode('.jpg', init_frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-        _, init_up_jpg = cv2.imencode('.jpg', init_up, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        _, init_raw_jpg = cv2.imencode('.jpg', init_frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
+        _, init_up_jpg = cv2.imencode('.jpg', init_up, [cv2.IMWRITE_JPEG_QUALITY, 75])
         with self.output_lock:
             self.latest_raw_jpeg = init_raw_jpg.tobytes()
             self.latest_upscaled_jpeg = init_up_jpg.tobytes()
 
         self.is_running = True
+        self.frame_event.clear()
         self.capture_thread = threading.Thread(target=self._capture_worker, daemon=True)
         self.process_thread = threading.Thread(target=self._process_worker, daemon=True)
+        self.record_thread = threading.Thread(target=self._record_worker, daemon=True)
         self.capture_thread.start()
         self.process_thread.start()
+        self.record_thread.start()
         return True
 
     def stop(self):
         self.is_running = False
+        self.frame_event.set()
         if self.capture_thread and self.capture_thread.is_alive():
             self.capture_thread.join(timeout=1.0)
         if self.process_thread and self.process_thread.is_alive():
             self.process_thread.join(timeout=1.0)
+        if self.record_thread and self.record_thread.is_alive():
+            self.record_thread.join(timeout=1.5)
 
         if self.cap:
             try:
@@ -371,8 +374,27 @@ class WebcamStreamer:
                 self.new_raw_available = True
                 self.frame_event.set()
 
+    def _record_worker(self):
+        while self.is_running or not self.record_queue.empty():
+            try:
+                frame = self.record_queue.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            with self.writer_lock:
+                try:
+                    dh, dw = frame.shape[:2]
+                    if self.video_writer is None:
+                        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                        self.video_writer = cv2.VideoWriter(self.recorded_video_path, fourcc, 30.0, (dw, dh))
+                    if self.video_writer and self.video_writer.isOpened():
+                        self.video_writer.write(frame)
+                        self.recorded_frames_count += 1
+                except Exception:
+                    pass
+
     def _process_worker(self):
         while self.is_running:
+            self.frame_event.wait(timeout=0.05)
             frame_to_upscale = None
             cap_time = 0.0
 
@@ -381,8 +403,8 @@ class WebcamStreamer:
                     frame_to_upscale = self.raw_frame
                     cap_time = self.raw_capture_time
                     self.new_raw_available = False
+                    self.frame_event.clear()
             if frame_to_upscale is None:
-                time.sleep(0.002)
                 continue
 
             self.frame_index += 1
@@ -401,7 +423,8 @@ class WebcamStreamer:
                 num_threads=self.num_threads,
                 chunk_size=self.chunk_size,
                 workload_multiplier=self.workload_multiplier,
-                enhancement=self.enhancement_strength
+                enhancement=self.enhancement_strength,
+                fast_live=True
             )
             t_end = time.time()
 
@@ -412,19 +435,22 @@ class WebcamStreamer:
             if self.adaptive_engine.adaptive_enabled:
                 self.adaptive_engine.update_and_evaluate(self.frame_index, interp_latency)
 
-            # Measure perceptual sharpness variance every 6 frames
-            if self.frame_index % 6 == 0:
+            # Measure perceptual sharpness variance every 10 frames on a center crop to avoid 1080p overhead
+            if self.frame_index % 10 == 0:
                 try:
-                    gray_up = cv2.cvtColor(upscaled_frame, cv2.COLOR_BGR2GRAY)
-                    lap_up_raw = float(cv2.Laplacian(gray_up, cv2.CV_64F).var())
+                    uh, uw = upscaled_frame.shape[:2]
+                    cy, cx = uh // 2, uw // 2
+                    roi_up = upscaled_frame[max(0, cy - 180):min(uh, cy + 180), max(0, cx - 320):min(uw, cx + 320)]
+                    gray_up = cv2.cvtColor(roi_up, cv2.COLOR_BGR2GRAY)
+                    lap_up_raw = float(cv2.Laplacian(gray_up, cv2.CV_32F).var())
                     self.upscaled_sharpness = round(lap_up_raw, 1)
 
                     gray_raw = cv2.cvtColor(frame_to_upscale, cv2.COLOR_BGR2GRAY)
-                    lap_raw = float(cv2.Laplacian(gray_raw, cv2.CV_64F).var())
+                    lap_raw = float(cv2.Laplacian(gray_raw, cv2.CV_32F).var())
                     self.raw_sharpness = round(lap_raw, 1)
 
                     self.raw_res_str = f'{frame_to_upscale.shape[1]}x{frame_to_upscale.shape[0]}'
-                    self.upscaled_res_str = f'{upscaled_frame.shape[1]}x{upscaled_frame.shape[0]}'
+                    self.upscaled_res_str = f'{uw}x{uh}'
                 except Exception:
                     pass
 
@@ -435,7 +461,7 @@ class WebcamStreamer:
                 display_upscaled = cv2.convertScaleAbs(display_upscaled, alpha=self.contrast, beta=self.brightness)
 
             if self.low_light_boost:
-                # Fast CLAHE on Luminance channel (Silva et al. [5])
+                # Gentle CLAHE on Luminance channel for dark environments
                 try:
                     ycrcb = cv2.cvtColor(display_upscaled, cv2.COLOR_BGR2YCrCb)
                     y, cr, cb = cv2.split(ycrcb)
@@ -457,22 +483,15 @@ class WebcamStreamer:
                 except Exception:
                     pass
 
-            # Record enhanced frame to live video recording
-            with self.writer_lock:
-                if self.is_running and display_upscaled is not None:
-                    try:
-                        dh, dw = display_upscaled.shape[:2]
-                        if self.video_writer is None:
-                            fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                            self.video_writer = cv2.VideoWriter(self.recorded_video_path, fourcc, 30.0, (dw, dh))
-                        if self.video_writer and self.video_writer.isOpened():
-                            self.video_writer.write(display_upscaled)
-                            self.recorded_frames_count += 1
-                    except Exception:
-                        pass
+            # Enqueue frame for non-blocking background MP4 recording
+            if self.is_running and display_upscaled is not None and not self.record_queue.full():
+                try:
+                    self.record_queue.put_nowait(display_upscaled)
+                except queue.Full:
+                    pass
 
-            _, raw_jpeg = cv2.imencode('.jpg', frame_to_upscale, [cv2.IMWRITE_JPEG_QUALITY, 85])
-            _, upscaled_jpeg = cv2.imencode('.jpg', display_upscaled, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            _, raw_jpeg = cv2.imencode('.jpg', frame_to_upscale, [cv2.IMWRITE_JPEG_QUALITY, 75])
+            _, upscaled_jpeg = cv2.imencode('.jpg', display_upscaled, [cv2.IMWRITE_JPEG_QUALITY, 75])
 
             with self.output_lock:
                 self.latest_raw_jpeg = raw_jpeg.tobytes()

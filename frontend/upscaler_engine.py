@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sys
 import ctypes
 import time
@@ -104,9 +104,19 @@ class NativeUpscaler:
 
         self.method_map = {'NEAREST': 0, 'BILINEAR': 1, 'BICUBIC': 2}
         self.policy_map = {'SERIAL': 0, 'OPENMP_STATIC': 1, 'OPENMP_DYNAMIC': 2, 'OPENMP_GUIDED': 3}
+        self._clahe_cache = {}
+
+    def _get_clahe(self, clip_limit, tile_grid=(8, 8)):
+        key = (round(float(clip_limit), 2), tile_grid)
+        clahe = self._clahe_cache.get(key)
+        if clahe is None:
+            clahe = cv2.createCLAHE(clipLimit=key[0], tileGridSize=tile_grid)
+            self._clahe_cache[key] = clahe
+        return clahe
 
     def upscale(self, src_img, scale_factor="1080p", method="BICUBIC", policy="OPENMP_STATIC",
-                num_threads=8, chunk_size=16, workload_multiplier=1, enhancement=3.5):
+                num_threads=8, chunk_size=16, workload_multiplier=1, enhancement=3.5,
+                fast_live=False):
         if src_img is None or src_img.size == 0:
             raise ValueError('Input frame is empty')
 
@@ -115,10 +125,10 @@ class NativeUpscaler:
 
         dst_w, dst_h = resolve_target_dimensions(src_w, src_h, scale_factor)
 
-        # Stage 1: Fast compression artifact suppression for low-resolution inputs (144p, 288p, 360p)
-        # Prevents JPEG/H264 blocky macroblocks from being amplified into harsh noise
-        if src_h <= 480 and channels == 3:
-            pre_input = cv2.bilateralFilter(src_img, d=3, sigmaColor=20, sigmaSpace=20)
+        # Stage 1: Compression artifact suppression for low-res offline/photo inputs
+        # Skipped in fast_live mode to avoid webcam smearing and extra latency
+        if not fast_live and src_h <= 480 and channels == 3:
+            pre_input = cv2.bilateralFilter(src_img, d=3, sigmaColor=15, sigmaSpace=15)
         else:
             pre_input = src_img
 
@@ -164,62 +174,48 @@ class NativeUpscaler:
             elif m_upper == 'BILINEAR':
                 interp = cv2.INTER_LINEAR
             else:
-                interp = cv2.INTER_LANCZOS4 if dst_h > src_h * 2 else cv2.INTER_CUBIC
+                interp = cv2.INTER_CUBIC if (fast_live or dst_h <= src_h * 2) else cv2.INTER_LANCZOS4
 
             dst_img = cv2.resize(pre_input, (dst_w, dst_h), interpolation=interp)
             total_latency = (time.perf_counter() - t0) * 1000.0
 
-        # Stage 2: Extreme Hyper-Enhancement Pipeline (Remini / Topaz AI Architecture)
-        # Deep kernel high-pass filtering, dual-octave frequency separation, high-gain CLAHE, and vibrancy pop
+        # Stage 2: Balanced Visual Restoration Pipeline
+        # Uses signed unsharp masking (preserving both dark and light edges) and gentle luminance CLAHE
         if strength > 0.0 and channels == 3:
             try:
+                norm_s = min(10.0, max(0.0, strength)) / 10.0  # 0.0 .. 1.0
                 ycrcb = cv2.cvtColor(dst_img, cv2.COLOR_BGR2YCrCb)
                 y, cr, cb = cv2.split(ycrcb)
 
-                # 1. High-Gain Local Contrast Expansion on Luminance
-                clip = min(6.0, 1.8 + 0.45 * strength)
-                clahe = cv2.createCLAHE(clipLimit=clip, tileGridSize=(6, 6))
+                # 1. Gentle local contrast on luminance, blended with original Y to prevent over-contrast
+                clip = 1.1 + 1.1 * norm_s  # 1.1 .. 2.2 (natural range)
+                clahe = self._get_clahe(clip, tile_grid=(8, 8))
                 y_clahe = clahe.apply(y)
+                clahe_blend = 0.25 + 0.30 * norm_s  # 0.25 .. 0.55
+                y_base = cv2.addWeighted(y_clahe, clahe_blend, y, 1.0 - clahe_blend, 0)
 
-                # 2. High-Pass Spatial Sharpening Kernel
-                k_gain = min(0.85, 0.12 * strength)
-                kernel_sharp = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)
-                y_kernel = cv2.filter2D(y_clahe, -1, kernel_sharp)
-                y_sharp = cv2.addWeighted(y_kernel, k_gain, y_clahe, 1.0 - k_gain, 0)
+                # 2. Signed unsharp masking in float32 (avoids uint8 underflow that clips dark edges)
+                y_f = y_base.astype(np.float32)
+                if fast_live:
+                    blur_f = cv2.GaussianBlur(y_f, (0, 0), sigmaX=1.0)
+                    gain = 0.25 + 0.65 * norm_s  # 0.25 .. 0.90
+                    y_sharp = y_f + gain * (y_f - blur_f)
+                else:
+                    fine_blur = cv2.GaussianBlur(y_f, (0, 0), sigmaX=0.8)
+                    med_blur = cv2.GaussianBlur(y_f, (0, 0), sigmaX=1.8)
+                    fine_gain = 0.25 + 0.75 * norm_s
+                    med_gain = 0.10 + 0.35 * norm_s
+                    y_sharp = y_f + fine_gain * (y_f - fine_blur) + med_gain * (y_f - med_blur)
 
-                # 3. Dual-Octave Frequency Synthesis:
-                # Octave 1: Sub-pixel micro-textures & text strokes (sigma=0.6)
-                fine_blur = cv2.GaussianBlur(y_clahe, (0, 0), sigmaX=0.6)
-                fine_detail = cv2.subtract(y_clahe, fine_blur)
-
-                # Octave 2: Structural contours & facial silhouettes (sigma=1.6)
-                med_blur = cv2.GaussianBlur(y_clahe, (0, 0), sigmaX=1.6)
-                med_detail = cv2.subtract(y_clahe, med_blur)
-
-                # High-power detail amplification
-                hf_fine_gain = min(3.8, 0.42 * strength)
-                hf_med_gain = min(2.0, 0.22 * strength)
-                y_sharp = cv2.addWeighted(y_sharp, 1.0, fine_detail, hf_fine_gain, 0)
-                y_sharp = cv2.addWeighted(y_sharp, 1.0, med_detail, hf_med_gain, 0)
-
-                # 4. Laplacian Edge Gradient Boost
-                lap = cv2.Laplacian(y_sharp, cv2.CV_16S, ksize=3)
-                lap_abs = cv2.convertScaleAbs(lap)
-                lap_gain = min(0.30, 0.03 * strength)
-                y_sharp = cv2.addWeighted(y_sharp, 1.0, lap_abs, lap_gain, 0)
-
-                # Ensure strict 8-bit dynamic range clipping
                 y_final = np.clip(y_sharp, 0, 255).astype(np.uint8)
-
-                # Recombine with original chrominance
                 dst_img = cv2.cvtColor(cv2.merge([y_final, cr, cb]), cv2.COLOR_YCrCb2BGR)
 
-                # 5. Dynamic Color Vibrancy & Clarity Pop (Remini/Topaz studio grade)
-                if strength >= 2.0:
+                # 3. Subtle vibrance only for offline/photo high strength (skip in fast_live to save latency)
+                if not fast_live and strength >= 4.0:
                     hsv = cv2.cvtColor(dst_img, cv2.COLOR_BGR2HSV)
                     h_ch, s_ch, v_ch = cv2.split(hsv)
-                    s_gain = min(1.30, 1.0 + 0.03 * strength)
-                    s_ch = cv2.multiply(s_ch, s_gain)
+                    s_gain = 1.0 + 0.08 * norm_s
+                    s_ch = np.clip(s_ch.astype(np.float32) * s_gain, 0, 255).astype(np.uint8)
                     dst_img = cv2.cvtColor(cv2.merge([h_ch, s_ch, v_ch]), cv2.COLOR_HSV2BGR)
             except Exception:
                 pass
