@@ -560,93 +560,82 @@ function setWorkload(level) {
 function pollMetrics() {
     if (!cameraActive) return;
 
+    const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+    };
+
     fetch('/api/status')
         .then(res => res.json())
         .then(data => {
-            document.getElementById('stat-fps').innerText = data.current_fps ? data.current_fps.toFixed(1) : '--';
-            document.getElementById('stat-target-fps').innerText = 'Target: ' + data.target_fps + ' FPS';
-            document.getElementById('stat-interp-latency').innerText = data.interpolation_latency_ms + ' ms';
-            document.getElementById('stat-budget').innerText = 'Budget: ' + data.target_budget_ms + ' ms';
-            document.getElementById('stat-e2e-latency').innerText = data.end_to_end_latency_ms + ' ms';
-            document.getElementById('stat-method').innerText = data.current_method;
-            document.getElementById('stat-threads').innerText = data.num_threads + ' Threads';
-            document.getElementById('stat-dropped').innerText = data.discarded_frames;
+            setText('stat-fps', data.current_fps ? data.current_fps.toFixed(1) : '--');
+            setText('stat-target-fps', 'Target: ' + data.target_fps + ' FPS');
+            setText('stat-interp-latency', data.interpolation_latency_ms + ' ms');
+            setText('stat-budget', 'Budget: ' + data.target_budget_ms + ' ms');
+            setText('stat-e2e-latency', data.end_to_end_latency_ms + ' ms');
+            setText('stat-method', data.current_method);
+            setText('stat-threads', data.num_threads + ' Threads');
+            setText('stat-dropped', data.discarded_frames);
 
             // VisionBoost Workstation Bottom Status Bar Telemetry
-            if (document.getElementById('sb-fps')) {
-                document.getElementById('sb-fps').innerText = (data.current_fps ? data.current_fps.toFixed(1) : (data.achieved_fps ? Number(data.achieved_fps).toFixed(1) : '--')) + ' FPS';
-            }
-            if (document.getElementById('sb-latency')) {
-                document.getElementById('sb-latency').innerText = (data.interpolation_latency_ms || '--') + ' ms';
-            }
-            if (document.getElementById('sb-resolution')) {
-                document.getElementById('sb-resolution').innerText = data.upscaled_res || '1080p Full HD';
-            }
-            if (document.getElementById('sb-threads')) {
-                document.getElementById('sb-threads').innerText = (data.num_threads || 8) + ' OpenMP';
-            }
-            document.getElementById('stat-switches').innerText = data.algorithm_switches + ' switches';
+            setText('sb-fps', (data.current_fps ? data.current_fps.toFixed(1) : (data.achieved_fps ? Number(data.achieved_fps).toFixed(1) : '--')) + ' FPS');
+            setText('sb-latency', (data.interpolation_latency_ms || '--') + ' ms');
+            setText('sb-resolution', data.upscaled_res || '1080p Full HD');
+            setText('sb-threads', (data.num_threads || 8) + ' OpenMP');
+            setText('stat-switches', data.algorithm_switches + ' switches');
 
             if (data.stream_source_label) {
-                const srcLbl = document.getElementById('active-stream-label');
-                if (srcLbl) srcLbl.innerText = data.stream_source_label;
+                setText('active-stream-label', data.stream_source_label);
             }
             // Update CCTV Mode Telemetry
-            if (document.getElementById('cctv-stat-fps')) {
-                document.getElementById('cctv-stat-fps').innerText = data.current_fps ? data.current_fps.toFixed(1) : '--';
-            }
-            if (document.getElementById('cctv-stat-latency')) {
-                document.getElementById('cctv-stat-latency').innerText = data.interpolation_latency_ms + ' ms';
-            }
-            if (document.getElementById('cctv-raw-res-pill')) {
-                document.getElementById('cctv-raw-res-pill').innerText = data.raw_res || '640x360';
-            }
-            if (document.getElementById('cctv-upscaled-res-pill')) {
-                document.getElementById('cctv-upscaled-res-pill').innerText = (data.upscaled_res || '1280x720') + ' (' + data.scale_factor + 'x)';
-            }
-            if (document.getElementById('cctv-stat-gain')) {
-                document.getElementById('cctv-stat-gain').innerText = data.clarity_badge || '💎 Crystal Clear 1080p';
-            }
+            setText('cctv-stat-fps', data.current_fps ? data.current_fps.toFixed(1) : '--');
+            setText('cctv-stat-latency', data.interpolation_latency_ms + ' ms');
+            setText('cctv-raw-res-pill', data.raw_res || '640x360');
+            setText('cctv-upscaled-res-pill', (data.upscaled_res || '1280x720') + ' (' + data.scale_factor + 'x)');
+            setText('cctv-stat-gain', data.clarity_badge || '💎 Crystal Clear 1080p');
 
             const badge = document.getElementById('stat-adaptive-badge');
-            badge.innerText = data.state_message;
-            if (data.is_overloaded) {
-                badge.className = 'badge bg-danger fs-6 pulse-overload';
-            } else if (data.state_message.indexOf('Headroom') !== -1) {
-                badge.className = 'badge bg-info text-dark fs-6';
-            } else {
-                badge.className = 'badge bg-success fs-6';
+            if (badge) {
+                badge.innerText = data.state_message;
+                if (data.is_overloaded) {
+                    badge.className = 'badge bg-danger fs-6 pulse-overload';
+                } else if (data.state_message.indexOf('Headroom') !== -1) {
+                    badge.className = 'badge bg-info text-dark fs-6';
+                } else {
+                    badge.className = 'badge bg-success fs-6';
+                }
             }
 
             // Quality & Resolution Analytics
             if (data.raw_resolution) {
-                document.getElementById('raw-res-pill').innerText = data.raw_resolution;
-                document.getElementById('stat-raw-px').innerText = data.raw_resolution + ' (' + (data.raw_pixels || 230400).toLocaleString() + ' px)';
+                setText('raw-res-pill', data.raw_resolution);
+                setText('stat-raw-px', data.raw_resolution + ' (' + (data.raw_pixels || 230400).toLocaleString() + ' px)');
             }
             if (data.upscaled_resolution) {
-                const scale = data.scale_factor || 2.0;
-                document.getElementById('raw-res-pill').innerText = data.raw_resolution + ' (' + (data.raw_pixels || 230400).toLocaleString() + ' px)';
-                document.getElementById('upscaled-res-pill').innerText = data.upscaled_resolution + ' (' + (data.upscaled_pixels || 921600).toLocaleString() + ' px | ' + (data.pixel_gain_pct || '+300%') + ')';
-                document.getElementById('stat-up-px').innerText = data.upscaled_resolution + ' (' + (data.upscaled_pixels || 921600).toLocaleString() + ' px)';
-                document.getElementById('stat-px-gain').innerText = data.pixel_gain_pct || '+300% Data';
+                setText('raw-res-pill', data.raw_resolution + ' (' + (data.raw_pixels || 230400).toLocaleString() + ' px)');
+                setText('upscaled-res-pill', data.upscaled_resolution + ' (' + (data.upscaled_pixels || 921600).toLocaleString() + ' px | ' + (data.pixel_gain_pct || '+300%') + ')');
+                setText('stat-up-px', data.upscaled_resolution + ' (' + (data.upscaled_pixels || 921600).toLocaleString() + ' px)');
+                setText('stat-px-gain', data.pixel_gain_pct || '+300% Data');
             }
 
             if (data.raw_sharpness && data.upscaled_sharpness) {
-                document.getElementById('stat-edge-gain').innerText = data.raw_sharpness + ' -> ' + data.upscaled_sharpness + ' (' + data.sharpness_gain_pct + ')';
-                document.getElementById('raw-sharpness-badge').innerText = 'Sharpness: ' + data.raw_sharpness;
-                document.getElementById('upscaled-sharpness-badge').innerText = 'Sharpness: ' + data.upscaled_sharpness + ' (' + data.sharpness_gain_pct + ')';
+                setText('stat-edge-gain', data.raw_sharpness + ' -> ' + data.upscaled_sharpness + ' (' + data.sharpness_gain_pct + ')');
+                setText('raw-sharpness-badge', 'Sharpness: ' + data.raw_sharpness);
+                setText('upscaled-sharpness-badge', 'Sharpness: ' + data.upscaled_sharpness + ' (' + data.sharpness_gain_pct + ')');
             }
 
             const tierEl = document.getElementById('stat-quality-tier');
-            if (data.current_method === 'BICUBIC') {
-                tierEl.innerText = 'BICUBIC (Catmull-Rom Keys Spline - High Fidelity)';
-                tierEl.className = 'text-success';
-            } else if (data.current_method === 'BILINEAR') {
-                tierEl.innerText = 'BILINEAR (Continuous Linear Gradient - Medium)';
-                tierEl.className = 'text-info';
-            } else {
-                tierEl.innerText = 'NEAREST (1-Neighbor Grid Replication - Baseline)';
-                tierEl.className = 'text-warning';
+            if (tierEl) {
+                if (data.current_method === 'BICUBIC') {
+                    tierEl.innerText = 'BICUBIC (Catmull-Rom Keys Spline - High Fidelity)';
+                    tierEl.className = 'text-success';
+                } else if (data.current_method === 'BILINEAR') {
+                    tierEl.innerText = 'BILINEAR (Continuous Linear Gradient - Medium)';
+                    tierEl.className = 'text-info';
+                } else {
+                    tierEl.innerText = 'NEAREST (1-Neighbor Grid Replication - Baseline)';
+                    tierEl.className = 'text-warning';
+                }
             }
 
             if (typeof updateChartData === 'function') {
